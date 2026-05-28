@@ -1,0 +1,63 @@
+{
+  "name": "Order",
+  "type": "object",
+  "properties": {
+    "groom_name": {
+      "type": "string",
+      "title": "Nama Pengantin Pria"
+    },
+    "bride_name": {
+      "type": "string",
+      "title": "Nama Pengantin Wanita"
+    },
+    "package": {
+      "type": "string",
+      "title": "Paket",
+      "enum": [
+        "basic",
+        "standard",
+        "grand"
+      ]
+    },
+    "price": {
+      "type": "number",
+      "title": "Harga"
+    },
+    "event_date": {
+      "type": "string",
+      "title": "Tanggal Acara"
+    },
+    "venue": {
+      "type": "string",
+      "title": "Lokasi"
+    },
+    "message": {
+      "type": "string",
+      "title": "Pesan"
+    },
+    "photo_url": {
+      "type": "string",
+      "title": "Foto Prewedding"
+    },
+    "status": {
+      "type": "string",
+      "title": "Status",
+      "enum": [
+        "pending",
+        "processing",
+        "done"
+      ],
+      "default": "pending"
+    },
+    "template_name": {
+      "type": "string",
+      "title": "Template"
+    }
+  },
+  "required": [
+    "groom_name",
+    "bride_name",
+    "package",
+    "price"
+  ]
+}
