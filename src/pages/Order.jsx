@@ -15,8 +15,7 @@ const PACKAGES = [
   { id: 'grand',    name: 'Grand Lovely',         price: 300000, desc: 'Pengalaman paling mewah & full service' },
 ];
 
-// ── ganti dengan nomor WhatsApp Lovelly Studio ──
-const WA_NUMBER = '6281234567890';
+const WA_NUMBER = '62895637368893';
 
 function formatPrice(n) {
   return 'Rp ' + Number(n).toLocaleString('id-ID');
@@ -32,42 +31,67 @@ export default function Order() {
   const handlePhoto = (e) => {
     const file = e.target.files[0];
     if (!file) return;
+    
+    // Validasi ukuran file ekstra (maksimal 10MB)
+    if (file.size > 10 * 1024 * 1024) {
+      toast.error('Ukuran file terlalu besar. Maksimal 10MB.');
+      return;
+    }
+
     const reader = new FileReader();
     reader.onload = ev => setPhotoPreview(ev.target.result);
     reader.readAsDataURL(file);
   };
 
   const next = () => {
-    if (step === 0 && !pkg) { toast.error('Pilih paket terlebih dahulu'); return; }
+    if (step === 0 && !pkg) { 
+      toast.error('Pilih paket terlebih dahulu'); 
+      return; 
+    }
     if (step === 1 && (!form.groomName || !form.brideName || !form.date)) {
       toast.error('Lengkapi data undangan (nama & tanggal wajib diisi)');
       return;
     }
     if (step === 2) {
       const pkgData = PACKAGES.find(p => p.id === pkg);
-      const order = OrderService.create({
-        groom_name:    form.groomName,
-        bride_name:    form.brideName,
-        package:       pkg,
-        price:         pkgData.price,
-        event_date:    form.date,
-        venue:         form.venue,
-        message:       form.message,
-        template_name: 'Belum dipilih',
-      });
-      setOrderId(order.id);
+      
+      try {
+        const order = OrderService.create({
+          groom_name:    form.groomName,
+          bride_name:    form.brideName,
+          package:       pkg,
+          price:         pkgData.price,
+          event_date:    form.date,
+          venue:         form.venue,
+          message:       form.message,
+          template_name: 'Belum dipilih',
+        });
+        
+        if (order && order.id) {
+          setOrderId(order.id);
 
-      // Build WhatsApp message
-      const waMsg = encodeURIComponent(
-        `Halo Lovelly Studio! 🌸\n\nSaya ingin memesan undangan digital:\n\n` +
-        `📦 Paket: ${pkgData.name} (${formatPrice(pkgData.price)})\n` +
-        `💑 Pengantin: ${form.groomName} & ${form.brideName}\n` +
-        `📅 Tanggal: ${form.date}\n` +
-        `📍 Lokasi: ${form.venue || '-'}\n` +
-        `🔖 ID Pesanan: #${order.id}\n\n` +
-        `Mohon informasi rekening untuk pembayaran. Terima kasih!`
-      );
-      window.open(`https://wa.me/${WA_NUMBER}?text=${waMsg}`, '_blank');
+          // Membangun format teks pesan WhatsApp secara rapi
+          const waMsg = encodeURIComponent(
+            `Halo Lovelly Studio! 🌸\n\n` +
+            `Saya ingin memesan undangan digital:\n\n` +
+            `📦 Paket: ${pkgData.name} (${formatPrice(pkgData.price)})\n` +
+            `💑 Pengantin: ${form.groomName} & ${form.brideName}\n` +
+            `📅 Tanggal: ${form.date}\n` +
+            `📍 Lokasi: ${form.venue || '-'}\n` +
+            `🔖 ID Pesanan: #${order.id}\n\n` +
+            `Mohon informasi rekening untuk pembayaran. Terima kasih!`
+          );
+          
+          window.open(`https://wa.me/${WA_NUMBER}?text=${waMsg}`, '_blank', 'noopener,noreferrer');
+        } else {
+          toast.error('Gagal membuat ID pesanan. Silakan coba lagi.');
+          return;
+        }
+      } catch (err) {
+        console.error(err);
+        toast.error('Terjadi kesalahan pada server pemesanan.');
+        return;
+      }
     }
     setStep(s => Math.min(s + 1, 3));
   };
@@ -86,7 +110,7 @@ export default function Order() {
         <div className="flex items-center justify-between mb-12 max-w-lg mx-auto">
           {STEPS.map((s, i) => (
             <div key={s} className="flex items-center gap-2">
-              <div className={`w-8 h-8 rounded-full flex items-center justify-center font-body text-xs transition-all ${i <= step ? 'bg-brown-dark text-primary-foreground' : 'bg-secondary text-muted-foreground'}`}>
+              <div className={`w-8 h-8 rounded-full flex items-center justify-center font-body text-xs transition-all ${i <= step ? 'bg-brown-dark text-white' : 'bg-secondary text-muted-foreground'}`}>
                 {i < step ? <Check className="h-4 w-4" /> : i + 1}
               </div>
               <span className="font-body text-xs text-muted-foreground hidden sm:block">{s}</span>
@@ -102,7 +126,7 @@ export default function Order() {
             {step === 0 && (
               <div className="grid gap-4">
                 {PACKAGES.map(p => (
-                  <button key={p.id} onClick={() => setPkg(p.id)}
+                  <button key={p.id} type="button" onClick={() => setPkg(p.id)}
                     className={`text-left p-6 rounded-xl border transition-all ${pkg === p.id ? 'border-gold bg-gold/5 ring-1 ring-gold' : 'border-border/50 bg-card hover:border-gold/50'}`}>
                     <div className="flex justify-between items-start">
                       <div>
@@ -143,7 +167,7 @@ export default function Order() {
                 <div>
                   <Label className="font-body text-xs mb-2 block">Pesan untuk Tamu (opsional)</Label>
                   <textarea value={form.message} onChange={e => setForm({...form, message: e.target.value})} rows={3}
-                    className="w-full font-body text-sm border border-input bg-transparent px-3 py-2 rounded-md focus:outline-none focus:ring-1 focus:ring-gold resize-none"
+                    className="w-full font-body text-sm border border-input bg-transparent px-3 py-2 rounded-md focus:outline-none focus:ring-1 focus:ring-gold resize-none text-card-foreground"
                     placeholder="Tanpa mengurangi rasa hormat..." />
                 </div>
                 <div>
@@ -197,8 +221,8 @@ export default function Order() {
             {/* Step 3 — Konfirmasi */}
             {step === 3 && (
               <div className="text-center bg-card border border-border/50 rounded-xl p-8 sm:p-12">
-                <div className="w-16 h-16 rounded-full bg-green-live/10 flex items-center justify-center mx-auto mb-6">
-                  <Check className="h-8 w-8 text-green-live" />
+                <div className="w-16 h-16 rounded-full bg-green-500/10 flex items-center justify-center mx-auto mb-6">
+                  <Check className="h-8 w-8 text-green-500" />
                 </div>
                 <h3 className="font-display text-2xl italic font-semibold mb-2">Pesanan Diterima!</h3>
                 {orderId && <p className="font-body text-xs text-muted-foreground mb-2">ID Pesanan: #{orderId}</p>}
@@ -207,11 +231,11 @@ export default function Order() {
                   Tim Lovelly Studio akan merespons dalam <strong>10 menit</strong>.
                 </p>
                 <div className="flex flex-col sm:flex-row gap-3 justify-center mt-6">
-                  <a href="/" className="font-body text-sm border border-border px-6 py-3 rounded-full hover:bg-secondary transition-colors">
+                  <a href="/" className="font-body text-sm border border-border px-6 py-3 rounded-full hover:bg-secondary transition-colors text-card-foreground flex items-center justify-center">
                     Kembali ke Beranda
                   </a>
                   <a href={`https://wa.me/${WA_NUMBER}`} target="_blank" rel="noopener noreferrer"
-                    className="font-body text-sm bg-green-live text-white px-6 py-3 rounded-full hover:opacity-90 transition-opacity">
+                    className="font-body text-sm bg-green-500 text-white px-6 py-3 rounded-full hover:opacity-90 transition-opacity flex items-center justify-center">
                     Buka WhatsApp
                   </a>
                 </div>
@@ -224,12 +248,12 @@ export default function Order() {
         {step < 3 && (
           <div className="flex justify-between mt-8">
             {step > 0 ? (
-              <Button variant="ghost" onClick={() => setStep(s => s - 1)} className="font-body text-sm gap-2">
+              <Button variant="ghost" type="button" onClick={() => setStep(s => s - 1)} className="font-body text-sm gap-2">
                 <ChevronLeft className="h-4 w-4" /> Kembali
               </Button>
             ) : <div />}
-            <Button onClick={next}
-              className="font-body text-sm bg-brown-dark text-primary-foreground rounded-full px-8 gap-2 hover:opacity-90">
+            <Button onClick={next} type="button"
+              className="font-body text-sm bg-brown-dark text-white rounded-full px-8 gap-2 hover:opacity-90">
               {step === 2 ? 'Konfirmasi & Buka WhatsApp' : 'Lanjut'} <ChevronRight className="h-4 w-4" />
             </Button>
           </div>
